@@ -25,6 +25,12 @@ const nextConfig: NextConfig = {
         destination: "/",
         permanent: true,
       },
+      // /home/ (trailing slash variant)
+      {
+        source: "/home/",
+        destination: "/",
+        permanent: true,
+      },
       // /article (no slug) → /
       {
         source: "/article",

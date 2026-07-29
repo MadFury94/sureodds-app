@@ -20,7 +20,6 @@ export default function robots(): MetadataRoute.Robots {
                     "/match/",
                     "/h2h/",
                     // Old/dead URL patterns — stop crawlers wasting crawl budget
-                    "/home",
                     "/article$",
                     "/predictions-betting-tips",
                     "/tag/",
