@@ -73,6 +73,12 @@ const nextConfig: NextConfig = {
         destination: "/",
         permanent: true,
       },
+      // /category/:sport/feed/ — WordPress category RSS feeds
+      {
+        source: "/category/:sport/feed",
+        destination: "/category/:sport",
+        permanent: true,
+      },
       // /:slug/feed/ — WordPress per-post RSS feeds
       {
         source: "/:slug/feed",
