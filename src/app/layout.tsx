@@ -4,6 +4,7 @@ import "./globals-responsive.css";
 import Navbar from "@/components/Navbar";
 import TrendingBar from "@/components/TrendingBar";
 import Footer from "@/components/Footer";
+import AdSenseScript from "@/components/AdSenseScript";
 import { SITE_URL, SITE_NAME } from "@/lib/config";
 import { headers } from "next/headers";
 
@@ -81,13 +82,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en">
       <head>
-        {/* AdSense auto-ads — replace ca-pub-XXXXXXXXXXXXXXXX with your publisher ID */}
+        {/* AdSense auto-ads — suppressed on betting/gambling pages per policy */}
         {process.env.NEXT_PUBLIC_ADSENSE_PUB_ID && (
-          <script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${process.env.NEXT_PUBLIC_ADSENSE_PUB_ID}`}
-            crossOrigin="anonymous"
-          />
+          <AdSenseScript pubId={process.env.NEXT_PUBLIC_ADSENSE_PUB_ID} />
         )}
         {/* Google Analytics */}
         {process.env.NEXT_PUBLIC_GA_ID && (
