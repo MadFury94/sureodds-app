@@ -13,6 +13,7 @@ export async function generateMetadata(
     if (!details) {
         return {
             title: "Match Not Found | Sureodds",
+            robots: { index: false, follow: false },
         };
     }
 
@@ -26,6 +27,7 @@ export async function generateMetadata(
     return {
         title: `${title} | Sureodds`,
         description,
+        robots: { index: false, follow: false },
         alternates: { canonical: `${SITE_URL}/match/${id}` },
         openGraph: {
             type: "article",

@@ -16,6 +16,9 @@ export default function robots(): MetadataRoute.Robots {
                     "/register",
                     "/login",
                     "/subscribe",
+                    // Dynamic data pages — not useful in search results
+                    "/match/",
+                    "/h2h/",
                     // Old/dead URL patterns — stop crawlers wasting crawl budget
                     "/home",
                     "/article$",
