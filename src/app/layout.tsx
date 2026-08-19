@@ -19,11 +19,8 @@ export const metadata: Metadata = {
     template: "%s | Sureodds",
   },
   description: DEFAULT_DESCRIPTION,
-  keywords: [
-    "football news", "soccer news", "betting tips", "match predictions",
-    "EPL news", "La Liga news", "Champions League", "AFCON", "transfer news",
-    "football analysis", "sureodds", "sports betting Nigeria",
-  ],
+  // No keywords meta — Google ignores it, Bing barely weighs it, and it
+  // signals keyword stuffing to auditors. Remove entirely.
   authors: [{ name: "Sureodds Editorial Team", url: SITE_URL }],
   creator: "Sureodds",
   publisher: "Sureodds",
@@ -51,12 +48,13 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title: "Sureodds | Football News, Betting Tips & Match Analysis",
     description: DEFAULT_DESCRIPTION,
-    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: "Sureodds" }],
+    // No hardcoded dimensions — let scrapers read the actual image
+    images: [{ url: DEFAULT_OG_IMAGE, alt: "Sureodds — Football News & Betting Tips" }],
   },
   twitter: {
     card: "summary_large_image",
-    site: "@sureodds",
-    creator: "@sureodds",
+    site: "@sureoddsng",
+    creator: "@sureoddsng",
     title: "Sureodds | Football News, Betting Tips & Match Analysis",
     description: DEFAULT_DESCRIPTION,
     images: [DEFAULT_OG_IMAGE],
@@ -104,13 +102,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               url: SITE_URL,
               logo: `${SITE_URL}/logo.png`,
               sameAs: [
-                "https://twitter.com/sureodds",
-                "https://facebook.com/sureodds",
-                "https://instagram.com/sureodds",
+                "https://twitter.com/sureoddsng",
+                "https://facebook.com/sureoddsng",
+                "https://instagram.com/sureoddsng",
+                "https://tiktok.com/@sureoddsng",
               ],
               contactPoint: {
                 "@type": "ContactPoint",
-                email: "info@sureodds.com",
+                email: "info@sureodds.ng",
                 contactType: "customer support",
               },
             }),

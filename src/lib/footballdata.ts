@@ -36,6 +36,28 @@ async function fdFetch<T>(path: string, revalidate = 300): Promise<T | null> {
     }
 }
 
+/** Like fdFetch but always bypasses Next.js cache — use for live/real-time data */
+async function fdFetchLive<T>(path: string): Promise<T | null> {
+    if (!KEY) {
+        console.warn("Football-Data API key missing");
+        return null;
+    }
+    try {
+        const res = await fetch(`${BASE}${path}`, {
+            headers: { "X-Auth-Token": KEY },
+            cache: "no-store",
+        });
+        if (!res.ok) {
+            console.warn(`Football-Data API error: ${res.status} ${res.statusText} for ${path}`);
+            return null;
+        }
+        return res.json() as Promise<T>;
+    } catch (err) {
+        console.warn("Football-Data fetch failed:", err);
+        return null;
+    }
+}
+
 // ── Types ─────────────────────────────────────────────────────────────────
 
 export interface FDTeam {
@@ -228,11 +250,65 @@ function normaliseMatch(m: FDMatch): MatchCard {
 
 // ── Fetchers ──────────────────────────────────────────────────────────────
 
+/** Returns today's date in YYYY-MM-DD format (UTC) */
+function today(): string {
+    return new Date().toISOString().slice(0, 10);
+}
+
+/** Returns a date N days from now in YYYY-MM-DD format (UTC) */
+function daysFromNow(n: number): string {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return d.toISOString().slice(0, 10);
+}
+
+/** Returns a date N days ago in YYYY-MM-DD format (UTC) */
+function daysAgo(n: number): string {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Get ALL matches across every competition for a date range.
+ * This is the primary source for the scores ticker — it covers
+ * PL, La Liga, UCL, Serie A, Bundesliga, Community Shield, friendlies,
+ * AFCON, Copa America, etc — anything football-data.org tracks.
+ */
+export async function getMatchesByDateRange(
+    dateFrom: string,
+    dateTo: string
+): Promise<MatchCard[]> {
+    const data = await fdFetchLive<{ matches: FDMatch[] }>(
+        `/matches?dateFrom=${dateFrom}&dateTo=${dateTo}`
+    );
+    if (!data?.matches?.length) return [];
+    return data.matches.map(normaliseMatch);
+}
+
+/**
+ * Get all matches happening today (live + finished + scheduled).
+ * Falls back to yesterday + tomorrow window if today has nothing.
+ */
+export async function getTodayMatches(): Promise<MatchCard[]> {
+    const t = today();
+    const data = await fdFetchLive<{ matches: FDMatch[] }>(
+        `/matches?dateFrom=${t}&dateTo=${t}`
+    );
+    if (data?.matches?.length) return data.matches.map(normaliseMatch);
+
+    // Fallback: yesterday through tomorrow
+    const data2 = await fdFetchLive<{ matches: FDMatch[] }>(
+        `/matches?dateFrom=${daysAgo(1)}&dateTo=${daysFromNow(1)}`
+    );
+    return data2?.matches?.map(normaliseMatch) ?? [];
+}
+
 /** Last N finished matches for a competition */
 export async function getRecentMatches(code: string, limit = 8): Promise<MatchCard[]> {
     const data = await fdFetch<{ matches: FDMatch[] }>(
         `/competitions/${code}/matches?status=FINISHED`,
-        300
+        60  // revalidate every 60s — results update frequently
     );
     if (!data?.matches?.length) return [];
     return data.matches.slice(-limit).reverse().map(normaliseMatch);
@@ -242,7 +318,7 @@ export async function getRecentMatches(code: string, limit = 8): Promise<MatchCa
 export async function getUpcomingMatches(code: string, limit = 6): Promise<MatchCard[]> {
     const data = await fdFetch<{ matches: FDMatch[] }>(
         `/competitions/${code}/matches?status=SCHEDULED,TIMED`,
-        300
+        120  // revalidate every 2 minutes — fixtures don't change often
     );
     if (!data?.matches?.length) return [];
     return data.matches.slice(0, limit).map(normaliseMatch);
@@ -297,41 +373,54 @@ export async function getTopScorers(code: string, limit = 10): Promise<TopScorer
     return data.scorers.slice(0, limit);
 }
 
-/** Get live matches across all competitions including World Cup */
+/** Get live matches across ALL competitions right now */
 export async function getLiveMatches(): Promise<MatchCard[]> {
-    const [globalLive, wcLive] = await Promise.all([
-        fdFetch<{ matches: FDMatch[] }>(`/matches?status=IN_PLAY`, 30),
-        fdFetch<{ matches: FDMatch[] }>(`/competitions/WC/matches?status=IN_PLAY,PAUSED`, 30),
-    ]);
-
-    const allMatches = [
-        ...(globalLive?.matches ?? []),
-        ...(wcLive?.matches ?? []),
-    ];
-
-    // Deduplicate by id
+    const data = await fdFetchLive<{ matches: FDMatch[] }>(
+        `/matches?status=IN_PLAY`
+    );
+    if (!data?.matches?.length) return [];
+    // Deduplicate by id (shouldn't occur but be safe)
     const seen = new Set<number>();
-    return allMatches
+    return data.matches
         .filter(m => seen.has(m.id) ? false : (seen.add(m.id), true))
         .map(normaliseMatch);
 }
 
-/** Get today's and recent World Cup matches */
+/**
+ * Get World Cup matches — only if the tournament is currently active
+ * (i.e. there are matches within the last 45 days or next 60 days).
+ * Returns empty array if the WC is not in season.
+ */
 export async function getWorldCupMatches(limit = 10): Promise<MatchCard[]> {
-    // Fetch recent finished + live + upcoming in one call
     const [finished, live, upcoming] = await Promise.all([
-        fdFetch<{ matches: FDMatch[] }>(`/competitions/WC/matches?status=FINISHED`, 120),
-        fdFetch<{ matches: FDMatch[] }>(`/competitions/WC/matches?status=IN_PLAY,PAUSED`, 30),
-        fdFetch<{ matches: FDMatch[] }>(`/competitions/WC/matches?status=SCHEDULED,TIMED`, 300),
+        fdFetchLive<{ matches: FDMatch[] }>(`/competitions/WC/matches?status=FINISHED`),
+        fdFetchLive<{ matches: FDMatch[] }>(`/competitions/WC/matches?status=IN_PLAY,PAUSED`),
+        fdFetchLive<{ matches: FDMatch[] }>(`/competitions/WC/matches?status=SCHEDULED,TIMED`),
     ]);
 
+    const now = Date.now();
+    const MS_45_DAYS = 45 * 24 * 60 * 60 * 1000;
+    const MS_60_DAYS = 60 * 24 * 60 * 60 * 1000;
+
+    // Check if WC is actually in season
+    const recentFinishedMatches = (finished?.matches ?? []).filter(
+        m => now - new Date(m.utcDate).getTime() < MS_45_DAYS
+    );
+    const hasUpcoming = (upcoming?.matches ?? []).some(
+        m => new Date(m.utcDate).getTime() - now < MS_60_DAYS
+    );
+    const hasLive = (live?.matches ?? []).length > 0;
+
+    if (!hasLive && recentFinishedMatches.length === 0 && !hasUpcoming) {
+        // World Cup is not active — return nothing
+        return [];
+    }
+
     const liveMatches = (live?.matches ?? []).map(normaliseMatch);
-    const recentFinished = (finished?.matches ?? []).slice(-limit).reverse().map(normaliseMatch);
+    const recentFinished = recentFinishedMatches.slice(-limit).reverse().map(normaliseMatch);
     const nextMatches = (upcoming?.matches ?? []).slice(0, 4).map(normaliseMatch);
 
-    // Priority: live first, then recent results, then upcoming
     const combined = [...liveMatches, ...recentFinished, ...nextMatches];
-    // Deduplicate by id
     const seen = new Set<number>();
     return combined.filter(m => seen.has(m.id) ? false : (seen.add(m.id), true)).slice(0, limit);
 }

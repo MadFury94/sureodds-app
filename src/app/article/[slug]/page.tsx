@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import MostRead from "@/components/MostRead";
 import ArticleHero from "@/components/ArticleHero";
 import AdUnit from "@/components/AdUnit";
 import {
-    getPostBySlug, getPosts, getCategoryBySlug, getFeaturedImage, getPostCategory,
+    getPostBySlug, getPosts, getFeaturedImage, getPostCategory,
+    getPostCategorySlug, getPostCategoryId,
     getPostAuthor, formatDate, decodeTitle, stripHtml, WPPost
 } from "@/lib/wordpress";
 
@@ -32,7 +34,8 @@ export async function generateMetadata(
     if (!post) return { title: "Article Not Found" };
 
     const title = decodeTitle(post.title.rendered);
-    const description = stripHtml(post.excerpt.rendered).slice(0, 160).trim();
+    const description = stripHtml(post.excerpt.rendered).slice(0, 155).trim()
+        || `Read about ${title} on Sureodds — your source for football news, transfer updates and match analysis.`;
     const image = getFeaturedImage(post);
     const category = getPostCategory(post);
     const author = getPostAuthor(post);
@@ -42,15 +45,18 @@ export async function generateMetadata(
         title,
         description,
         authors: [{ name: author }],
-        keywords: [category, "football", "soccer", "sureodds", title.split(" ").slice(0, 5).join(" ")],
+        // No keywords meta — Google has ignored this since 2009
         alternates: { canonical: url },
         openGraph: {
             type: "article",
             url,
             title,
             description,
-            images: [{ url: image, width: 1200, height: 630, alt: title }],
+            // Do NOT hardcode 1200x630 — WP images vary; omit dimensions so
+            // Facebook/Twitter scrapers determine them from the actual image
+            images: [{ url: image, alt: title }],
             publishedTime: post.date,
+            modifiedTime: post.modified || post.date,
             authors: [author],
             section: category,
             tags: [category, "football", "soccer"],
@@ -78,14 +84,19 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     const color = badgeColors[category] ?? "#68676d";
     const url = `${SITE_URL}/article/${slug}`;
 
-    // Fetch related posts from same category + most read
-    const catSlug = category.toLowerCase().replace(/\s+/g, "-");
+    // Fetch related posts from same category using the ID directly from the post's
+    // embedded terms — avoids a separate getCategoryBySlug round-trip that can fail
+    // if the derived slug doesn't match what WordPress has stored.
+    const catSlug = getPostCategorySlug(post) || category.toLowerCase().replace(/\s+/g, "-");
+    const catId = getPostCategoryId(post);
     let related: WPPost[] = [];
     let mostReadPosts: WPPost[] = [];
     try {
-        const cat = await getCategoryBySlug(catSlug).catch(() => null);
         const [relatedPosts, mrPosts] = await Promise.all([
-            cat ? getPosts({ categoryId: cat.id, perPage: 5 }) : getPosts({ perPage: 5 }),
+            // Use category ID directly — always reliable, no slug matching needed
+            catId
+                ? getPosts({ categoryId: catId, perPage: 6 })
+                : getPosts({ perPage: 6 }),
             getPosts({ perPage: 4 }),
         ]);
         related = relatedPosts;
@@ -102,16 +113,25 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         description,
         image: [image],
         datePublished: post.date,
-        dateModified: post.modified || post.date,
+        // Use modified date; fall back to current time (not publish date) so
+        // Google knows this was recently verified, even if never explicitly modified
+        dateModified: post.modified && post.modified !== post.date
+            ? post.modified
+            : new Date().toISOString(),
         author: { "@type": "Person", name: author },
         publisher: {
             "@type": "Organization",
             name: "Sureodds",
             logo: { "@type": "ImageObject", url: `${SITE_URL}/logo.png` },
+            sameAs: [
+                "https://twitter.com/sureoddsng",
+                "https://facebook.com/sureoddsng",
+                "https://instagram.com/sureoddsng",
+                "https://tiktok.com/@sureoddsng",
+            ],
         },
         mainEntityOfPage: { "@type": "WebPage", "@id": url },
         articleSection: category,
-        keywords: `${category}, football, soccer, sureodds`,
         url,
     };
 
@@ -233,34 +253,43 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                             More {category}
                         </p>
                         <div style={{ display: "flex", flexDirection: "column" }}>
-                            {related.filter(r => r.slug !== post.slug).slice(0, 4).map((r, i, arr) => (
-                                <a key={r.slug} href={`/article/${r.slug}`} style={{
-                                    display: "flex", gap: "1.2rem", textDecoration: "none",
-                                    padding: "1.4rem 0",
-                                    borderBottom: i < arr.length - 1 ? "1px solid #e8ebed" : "none",
-                                }}>
-                                    <div style={{ flexShrink: 0, width: "8.8rem", height: "5.8rem", overflow: "hidden", borderRadius: "0.4rem" }}>
-                                        <img
-                                            src={getFeaturedImage(r)}
-                                            alt={decodeTitle(r.title.rendered)}
-                                            loading="lazy"
-                                            width={88} height={58}
-                                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                                        />
-                                    </div>
-                                    <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
-                                        <span style={{
-                                            display: "inline-block", padding: "0.2rem 0.5rem", borderRadius: "0.2rem",
-                                            backgroundColor: badgeColors[getPostCategory(r)] ?? "#68676d",
-                                            fontFamily: f, fontSize: "0.9rem", fontWeight: 700, color: "#fff",
-                                            alignSelf: "flex-start",
-                                        }}>{getPostCategory(r)}</span>
-                                        <p className="clamp2" style={{ fontFamily: f, fontSize: "1.35rem", fontWeight: 700, color: "#1a1a1a", lineHeight: 1.3 }}>
-                                            {decodeTitle(r.title.rendered)}
-                                        </p>
-                                    </div>
-                                </a>
-                            ))}
+                            {related.filter(r => r.slug !== post.slug).slice(0, 4).map((r, i, arr) => {
+                                const thumb = getFeaturedImage(r);
+                                return (
+                                    <a key={r.slug} href={`/article/${r.slug}`} style={{
+                                        display: "flex", gap: "1.2rem", textDecoration: "none",
+                                        padding: "1.4rem 0",
+                                        borderBottom: i < arr.length - 1 ? "1px solid #e8ebed" : "none",
+                                    }}>
+                                        <div style={{
+                                            flexShrink: 0, width: "8.8rem", height: "5.8rem",
+                                            overflow: "hidden", borderRadius: "0.4rem",
+                                            backgroundColor: "#e8ebed",
+                                            position: "relative",
+                                        }}>
+                                            <Image
+                                                src={thumb}
+                                                alt={decodeTitle(r.title.rendered)}
+                                                fill
+                                                sizes="88px"
+                                                style={{ objectFit: "cover" }}
+                                                loading="lazy"
+                                            />
+                                        </div>
+                                        <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                                            <span style={{
+                                                display: "inline-block", padding: "0.2rem 0.5rem", borderRadius: "0.2rem",
+                                                backgroundColor: badgeColors[getPostCategory(r)] ?? "#68676d",
+                                                fontFamily: f, fontSize: "0.9rem", fontWeight: 700, color: "#fff",
+                                                alignSelf: "flex-start",
+                                            }}>{getPostCategory(r)}</span>
+                                            <p className="clamp2" style={{ fontFamily: f, fontSize: "1.35rem", fontWeight: 700, color: "#1a1a1a", lineHeight: 1.3 }}>
+                                                {decodeTitle(r.title.rendered)}
+                                            </p>
+                                        </div>
+                                    </a>
+                                );
+                            })}
                         </div>
 
                         {/* AdSense — sidebar */}

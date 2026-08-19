@@ -31,7 +31,9 @@ export interface WPCategory {
 
 async function wpFetch<T>(path: string, options?: RequestInit): Promise<T> {
     const res = await fetch(`${BASE}${path}`, {
-        next: { revalidate: 60 },
+        // Default: always fetch fresh content so new posts appear immediately.
+        // Callers can pass options to override (e.g. revalidate for stable data).
+        cache: "no-store",
         ...options,
     });
     if (!res.ok) throw new Error(`WP API error: ${res.status} ${path}`);
@@ -90,7 +92,8 @@ export async function getPostBySlug(slug: string): Promise<WPPost | null> {
 }
 
 export async function getCategories(): Promise<WPCategory[]> {
-    return wpFetch<WPCategory[]>("/categories?per_page=100");
+    // Categories list changes rarely — revalidate every 5 minutes
+    return wpFetch<WPCategory[]>("/categories?per_page=100", { next: { revalidate: 300 } } as RequestInit);
 }
 
 export async function getCategoryBySlug(slug: string): Promise<WPCategory | null> {
@@ -100,13 +103,37 @@ export async function getCategoryBySlug(slug: string): Promise<WPCategory | null
 
 /** Get featured image — prefers jetpack_featured_media_url, falls back to _embedded */
 export function getFeaturedImage(post: WPPost): string {
-    if (post.jetpack_featured_media_url) return post.jetpack_featured_media_url;
-    return post._embedded?.["wp:featuredmedia"]?.[0]?.source_url ?? FALLBACK_IMAGE;
+    // 1. Jetpack CDN URL (fastest, Jetpack-optimised)
+    const jetpack = post.jetpack_featured_media_url;
+    if (jetpack && jetpack.trim() !== "") return jetpack;
+
+    // 2. Embedded WP featured media (standard REST API with ?_embed=1)
+    const embedded = post._embedded?.["wp:featuredmedia"]?.[0]?.source_url;
+    if (embedded && embedded.trim() !== "") return embedded;
+
+    // 3. Hard fallback
+    return FALLBACK_IMAGE;
+}
+
+/** Get the alt text for a post's featured image — improves SEO image indexing */
+export function getFeaturedImageAlt(post: WPPost): string {
+    return post._embedded?.["wp:featuredmedia"]?.[0]?.alt_text?.trim()
+        || decodeTitle(post.title.rendered);
 }
 
 /** Get category name from embedded terms */
 export function getPostCategory(post: WPPost): string {
     return post._embedded?.["wp:term"]?.[0]?.[0]?.name ?? "Sports";
+}
+
+/** Get category slug directly from embedded terms — more reliable than deriving from name */
+export function getPostCategorySlug(post: WPPost): string {
+    return post._embedded?.["wp:term"]?.[0]?.[0]?.slug ?? "";
+}
+
+/** Get category ID directly from embedded terms */
+export function getPostCategoryId(post: WPPost): number | null {
+    return post._embedded?.["wp:term"]?.[0]?.[0]?.id ?? null;
 }
 
 /** Get author name */

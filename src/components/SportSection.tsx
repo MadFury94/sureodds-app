@@ -24,7 +24,7 @@ interface Props {
     title: string;
     slug?: string; // category slug for logo/icon lookup
     featured: Article;
-    grid: [Article, Article, Article, Article];
+    grid: Article[]; // 1–4 items, never padded with duplicates
     reverse?: boolean;
     viewAllHref?: string;
 }

@@ -1,46 +1,31 @@
-import { getRecentMatches, getUpcomingMatches, getLiveMatches, getWorldCupMatches, type MatchCard } from "@/lib/footballdata";
+"use client";
+import { useEffect, useState } from "react";
+import type { MatchCard } from "@/lib/footballdata";
 import TickerScroll from "./TickerScroll";
 
-// Fetch live matches first, then recent results (sorted by date), then upcoming matches
-async function getTickerData(): Promise<MatchCard[]> {
-    try {
-        const [liveMatches, worldCupMatches, eplRecent, laLigaRecent, uclRecent, eplNext, laLigaNext, uclNext] = await Promise.all([
-            getLiveMatches(),
-            getWorldCupMatches(6),
-            getRecentMatches("PL", 4),
-            getRecentMatches("PD", 4),
-            getRecentMatches("CL", 4),
-            getUpcomingMatches("PL", 2),
-            getUpcomingMatches("PD", 2),
-            getUpcomingMatches("CL", 2),
-        ]);
+// Poll interval: 30 seconds keeps scores reasonably live without hammering the API
+const POLL_MS = 30_000;
 
-        // Combine and sort recent league matches by date (most recent first)
-        const allRecent = [...eplRecent, ...laLigaRecent, ...uclRecent];
-        allRecent.sort((a, b) =>
-            new Date(b.utcDate || 0).getTime() - new Date(a.utcDate || 0).getTime()
-        );
+export default function ScoresTicker() {
+    const [matches, setMatches] = useState<MatchCard[]>([]);
 
-        // World Cup takes priority after live matches
-        const combined = [
-            ...liveMatches,
-            ...worldCupMatches,
-            ...allRecent.slice(0, 6),
-            ...eplNext,
-            ...laLigaNext,
-            ...uclNext,
-        ];
-
-        // Deduplicate by id
-        const seen = new Set<number>();
-        return combined.filter(m => seen.has(m.id) ? false : (seen.add(m.id), true));
-    } catch {
-        return [];
+    async function fetchTicker() {
+        try {
+            const res = await fetch("/api/scores-ticker", { cache: "no-store" });
+            if (res.ok) {
+                const data = await res.json();
+                setMatches(data.matches ?? []);
+            }
+        } catch {
+            // silently fail — stale data is fine
+        }
     }
-}
 
-export default async function ScoresTicker() {
-    const matches = await getTickerData();
+    useEffect(() => {
+        fetchTicker();
+        const id = setInterval(fetchTicker, POLL_MS);
+        return () => clearInterval(id);
+    }, []);
 
     if (matches.length === 0) return null;
 

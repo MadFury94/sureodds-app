@@ -138,12 +138,23 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
+      // Main site and CMS (WordPress at cms.sureodds.ng)
       { protocol: "https", hostname: "**.sureodds.ng" },
+      { protocol: "https", hostname: "sureodds.ng" },
+      // WordPress.com hosted sites
       { protocol: "https", hostname: "**.wordpress.com" },
+      // Jetpack CDN — serves optimised images from i0/i1/i2.wp.com
       { protocol: "https", hostname: "**.wp.com" },
+      { protocol: "https", hostname: "i0.wp.com" },
+      { protocol: "https", hostname: "i1.wp.com" },
+      { protocol: "https", hostname: "i2.wp.com" },
+      // Gravatar (author avatars)
       { protocol: "https", hostname: "secure.gravatar.com" },
+      // Unsplash fallback images
       { protocol: "https", hostname: "images.unsplash.com" },
+      // Google APIs
       { protocol: "https", hostname: "**.googleapis.com" },
+      // Football data APIs
       { protocol: "https", hostname: "r2.thesportsdb.com" },
       { protocol: "https", hostname: "crests.football-data.org" },
     ],

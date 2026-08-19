@@ -12,7 +12,7 @@ import {
   getPosts, getCategories, getFeaturedImage, getPostCategory,
   formatDate, decodeTitle, WPPost, WPCategory
 } from "@/lib/wordpress";
-import { getRecentMatches, getUpcomingMatches, getWorldCupMatches } from "@/lib/footballdata";
+import { getMatchesByDateRange } from "@/lib/footballdata";
 import { SITE_URL, LEAGUE_LOGOS } from "@/lib/config";
 
 export const metadata: Metadata = {
@@ -62,13 +62,14 @@ export default async function Home() {
     ]);
   } catch { /* fallback to empty */ }
 
-  const [transferPosts, breakingPosts, laLigaPosts, eplPosts, serieAPosts, latestNewsPosts, featuredMatches] = await Promise.all([
-    getPostsBySlug("transfer", cats, 5),
-    getPostsBySlug("breaking-news", cats, 5),
-    getPostsBySlug("la-liga", cats, 5),
-    getPostsBySlug("epl", cats, 5),
-    getPostsBySlug("serie-a", cats, 5),
-    getPostsBySlug("news", cats, 8),
+  const [transferPosts, breakingPosts, laLigaPosts, eplPosts, serieAPosts, footballStoriesPosts, latestNewsPosts, featuredMatches] = await Promise.all([
+    getPostsBySlug("transfer", cats, 15),
+    getPostsBySlug("breaking-news", cats, 15),
+    getPostsBySlug("la-liga", cats, 15),
+    getPostsBySlug("epl", cats, 15),
+    getPostsBySlug("serie-a", cats, 15),
+    getPostsBySlug("football-stories", cats, 15),
+    getPostsBySlug("news", cats, 15),
     getFeaturedMatches(),
   ]);
 
@@ -102,22 +103,28 @@ export default async function Home() {
     8
   );
 
-  // Fetch featured matches for ScoreSection
+  // Fetch featured matches for ScoreSection — use date range to get truly recent results
   async function getFeaturedMatches() {
     try {
-      const [wcMatches, eplMatches, laLigaMatches, uclMatches] = await Promise.all([
-        getWorldCupMatches(4),
-        getRecentMatches("PL", 2),
-        getRecentMatches("PD", 2),
-        getRecentMatches("CL", 2),
-      ]);
+      const t = new Date();
+      const dateFrom = new Date(t);
+      dateFrom.setDate(t.getDate() - 3);
+      const dateTo = new Date(t);
+      dateTo.setDate(t.getDate() + 1);
 
-      // World Cup matches first if available, then league matches
-      const allMatches = wcMatches.length > 0
-        ? [...wcMatches, ...eplMatches, ...laLigaMatches, ...uclMatches]
-        : [...eplMatches, ...laLigaMatches, ...uclMatches];
+      const fmt = (d: Date) => d.toISOString().slice(0, 10);
+      const matches = await getMatchesByDateRange(fmt(dateFrom), fmt(dateTo));
 
-      return allMatches.slice(0, 4).map(match => ({
+      // Show finished matches sorted by most recent, fallback to upcoming if none
+      const finished = matches
+        .filter(m => m.status === "FT")
+        .sort((a, b) => new Date(b.utcDate).getTime() - new Date(a.utcDate).getTime());
+
+      const display = finished.length > 0
+        ? finished.slice(0, 4)
+        : matches.filter(m => m.status === "NS").slice(0, 4);
+
+      return display.map(match => ({
         title: `${match.home} vs ${match.away}`,
         emoji: "⚽",
         image: match.homeCrest || "/afconbg.webp",
@@ -133,24 +140,27 @@ export default async function Home() {
   }
 
   function toSection(title: string, posts: WPPost[], catSlug: string) {
-    if (posts.length < 2) return null;
+    if (posts.length === 0) return null;
     const featured = toArticle(posts[0]);
+    // Show up to 4 grid cards — all unique, sourced from older posts in the same category
     const grid = posts.slice(1, 5).map(toArticle);
-    while (grid.length < 4) grid.push(grid[grid.length - 1] ?? featured);
+    if (grid.length === 0) return null; // need at least 1 featured + 1 grid card
     return {
       title,
       slug: catSlug,
       featured,
-      grid: grid.slice(0, 4) as [ReturnType<typeof toArticle>, ReturnType<typeof toArticle>, ReturnType<typeof toArticle>, ReturnType<typeof toArticle>],
+      grid,
       viewAllHref: `/category/${catSlug}`,
     };
   }
 
+  // Fetch 15 per category so deduplication still leaves a full grid of unique posts
   const transferSection = toSection("Transfers", dedupe(transferPosts, 5), "transfer");
   const breakingSection = toSection("Breaking News", dedupe(breakingPosts, 5), "breaking-news");
   const laLigaSection = toSection("La Liga", dedupe(laLigaPosts, 5), "la-liga");
   const eplSection = toSection("Premier League", dedupe(eplPosts, 5), "epl");
   const serieASection = toSection("Serie A", dedupe(serieAPosts, 5), "serie-a");
+  const footballStoriesSection = toSection("Football Stories", dedupe(footballStoriesPosts, 5), "football-stories");
 
   return (
     <>
@@ -181,7 +191,7 @@ export default async function Home() {
 
       {featuredMatches.length > 0 && (
         <ScoreSection
-          title="Latest Scores"
+          title="Recent Results"
           cards={featuredMatches}
         />
       )}
@@ -208,6 +218,7 @@ export default async function Home() {
       {laLigaSection && <SportSection {...laLigaSection} />}
       {eplSection && <SportSection {...eplSection} reverse />}
       {serieASection && <SportSection {...serieASection} />}
+      {footballStoriesSection && <SportSection {...footballStoriesSection} reverse />}
     </>
   );
 }
