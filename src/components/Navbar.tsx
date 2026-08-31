@@ -80,19 +80,19 @@ export default function Navbar() {
                     <div style={{
                         maxWidth: "132.48rem", margin: "0 auto",
                         display: "flex", alignItems: "center",
-                        height: "6.4rem", padding: "0 1.6rem", gap: "0",
-                    }}>
+                        height: "5.6rem", padding: "0 1.6rem", gap: "0",
+                    }} className="navbar-inner">
 
                         {/* Logo — anchors the left */}
-                        <a href="/" style={{ flexShrink: 0, marginRight: "2.4rem", lineHeight: 0 }}>
-                            <img src="/logo.png" alt="Sureodds" style={{ height: "3.8rem", width: "auto", display: "block" }} />
+                        <a href="/" style={{ flexShrink: 0, lineHeight: 0 }} className="navbar-logo">
+                            <img src="/logo.png" alt="Sureodds" style={{ height: "3.2rem", width: "auto", display: "block" }} />
                         </a>
 
-                        {/* Divider */}
-                        <span style={{ width: "1px", height: "2.4rem", backgroundColor: "#2a2a2a", flexShrink: 0, marginRight: "2rem" }} />
+                        {/* Divider — desktop only */}
+                        <span className="navbar-divider" style={{ width: "1px", height: "2.4rem", backgroundColor: "#2a2a2a", flexShrink: 0, margin: "0 2rem" }} />
 
-                        {/* Nav links — scrollable on mid-size screens */}
-                        <nav aria-label="Main navigation" style={{ flex: 1, overflowX: "auto", display: "flex", alignItems: "center", scrollbarWidth: "none" }} className="scrollbar-hide">
+                        {/* Nav links — desktop only, scrollable on mid-size screens */}
+                        <nav aria-label="Main navigation" className="navbar-links scrollbar-hide" style={{ flex: 1, overflowX: "auto", display: "flex", alignItems: "center", scrollbarWidth: "none" }}>
                             {navItems.map(item => {
                                 const href = `/category/${item.slug}`;
                                 const active = isActive(href);
@@ -103,7 +103,7 @@ export default function Navbar() {
                                         href={href}
                                         style={{
                                             display: "flex", alignItems: "center",
-                                            padding: "0 1.2rem", height: "6.4rem",
+                                            padding: "0 1.2rem", height: "5.6rem",
                                             fontFamily: f, fontWeight: 700, fontSize: "1.35rem",
                                             color: active ? "#fff" : "#9a9a9a",
                                             whiteSpace: "nowrap",
@@ -128,8 +128,8 @@ export default function Navbar() {
                             })}
                         </nav>
 
-                        {/* Right controls */}
-                        <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexShrink: 0, marginLeft: "1.2rem" }}>
+                        {/* Right controls — desktop */}
+                        <div className="navbar-right-desktop" style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexShrink: 0, marginLeft: "1.2rem" }}>
 
                             {/* Live dot */}
                             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0 1rem", borderRight: "1px solid #2a2a2a", marginRight: "0.4rem" }}>
@@ -197,7 +197,7 @@ export default function Navbar() {
                                 </svg>
                             </button>
 
-                            {/* Hamburger — rightmost */}
+                            {/* Hamburger — desktop */}
                             <button
                                 onClick={toggleDrawer}
                                 aria-label="Toggle menu"
@@ -223,6 +223,76 @@ export default function Navbar() {
                                         transform: isOpen
                                             ? i === 0 ? "translateY(6.5px) rotate(45deg)"
                                                 : i === 1 ? "scaleX(0)" : "translateY(-6.5px) rotate(-45deg)"
+                                            : "none",
+                                        opacity: (isOpen && i === 1) ? 0 : 1,
+                                    }} />
+                                ))}
+                            </button>
+                        </div>
+
+                        {/* ── MOBILE RIGHT — search + hamburger only ── */}
+                        <div className="navbar-right-mobile" style={{ display: "none", alignItems: "center", gap: "0.4rem", marginLeft: "auto" }}>
+                            {/* Betting Tips pill — compact */}
+                            <a href="/betting" aria-label="Betting Tips" style={{
+                                display: "inline-flex", alignItems: "center", gap: "0.4rem",
+                                padding: "0.5rem 1rem",
+                                backgroundColor: "#ff6b00",
+                                color: "#fff",
+                                fontFamily: f, fontSize: "1.15rem", fontWeight: 700,
+                                textDecoration: "none",
+                                borderRadius: "0.3rem",
+                                flexShrink: 0,
+                            }}>
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+                                Tips
+                            </a>
+
+                            {/* Search */}
+                            <button
+                                onClick={toggleSearch}
+                                aria-label="Search"
+                                style={{
+                                    background: searchOpen ? "#1e1e1e" : "none",
+                                    border: "1px solid",
+                                    borderColor: searchOpen ? "#333" : "transparent",
+                                    cursor: "pointer",
+                                    color: searchOpen ? "#fff" : "#aaa",
+                                    padding: "0.6rem",
+                                    borderRadius: "0.3rem",
+                                    lineHeight: 0,
+                                    transition: "color 0.15s, background 0.15s",
+                                }}
+                            >
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                                    <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
+                                </svg>
+                            </button>
+
+                            {/* Hamburger — mobile */}
+                            <button
+                                onClick={toggleDrawer}
+                                aria-label="Toggle menu"
+                                aria-expanded={isOpen}
+                                style={{
+                                    padding: "0.6rem",
+                                    background: isOpen ? "#1e1e1e" : "none",
+                                    border: "1px solid",
+                                    borderColor: isOpen ? "#333" : "transparent",
+                                    cursor: "pointer",
+                                    borderRadius: "0.3rem",
+                                    lineHeight: 0,
+                                    display: "flex", flexDirection: "column", gap: "5px",
+                                    transition: "background 0.15s",
+                                }}
+                            >
+                                {[0, 1, 2].map(i => (
+                                    <span key={i} style={{
+                                        display: "block", width: "22px", height: "2px",
+                                        backgroundColor: "#fff", borderRadius: "2px",
+                                        transition: "transform 0.28s cubic-bezier(0.4,0,0.2,1), opacity 0.2s ease",
+                                        transform: isOpen
+                                            ? i === 0 ? "translateY(7px) rotate(45deg)"
+                                                : i === 1 ? "scaleX(0)" : "translateY(-7px) rotate(-45deg)"
                                             : "none",
                                         opacity: (isOpen && i === 1) ? 0 : 1,
                                     }} />
@@ -278,7 +348,7 @@ export default function Navbar() {
                 <div
                     onClick={closeDrawer}
                     style={{
-                        position: "fixed", inset: 0, top: "6.4rem",
+                        position: "fixed", inset: 0, top: "5.6rem",
                         backgroundColor: "rgba(0,0,0,0.65)",
                         zIndex: 40,
                         opacity: isVisible ? 1 : 0,
@@ -288,10 +358,10 @@ export default function Navbar() {
                 />
             )}
 
-            {/* ── MEGA DRAWER ── */}
+            {/* ── DRAWER ── desktop: mega dropdown, mobile: full-height side sheet ── */}
             {isMounted && (
-                <div style={{
-                    position: "fixed", top: "6.4rem", left: 0, right: 0,
+                <div className="navbar-drawer" style={{
+                    position: "fixed", top: "5.6rem", left: 0, right: 0,
                     zIndex: 49,
                     backgroundColor: "#fff",
                     borderBottom: "3px solid #ff6b00",
@@ -299,11 +369,13 @@ export default function Navbar() {
                     transform: isVisible ? "translateY(0)" : "translateY(-0.8rem)",
                     opacity: isVisible ? 1 : 0,
                     transition: "transform 0.28s cubic-bezier(0.4,0,0.2,1), opacity 0.22s ease",
+                    overflowY: "auto",
+                    maxHeight: "calc(100dvh - 5.6rem)",
                 }}>
-                    <div style={{ maxWidth: "132.48rem", margin: "0 auto", padding: "2.4rem 2rem 2rem" }}>
+                    <div style={{ maxWidth: "132.48rem", margin: "0 auto", padding: "2rem 1.6rem 2rem" }}>
 
                         {/* Grid of categories */}
-                        <div style={{
+                        <div className="navbar-drawer-grid" style={{
                             display: "grid",
                             gridTemplateColumns: "repeat(auto-fill, minmax(20rem, 1fr))",
                             gap: "0.4rem",
@@ -318,9 +390,10 @@ export default function Navbar() {
                                     <a
                                         key={item.slug}
                                         href={href}
+                                        onClick={closeDrawer}
                                         style={{
                                             display: "flex", alignItems: "center", gap: "1.2rem",
-                                            padding: "1.1rem 1.4rem",
+                                            padding: "1.2rem 1.4rem",
                                             fontFamily: f, fontWeight: 600, fontSize: "1.45rem",
                                             color: active ? "#ff6b00" : "#1a1a1a",
                                             backgroundColor: active ? "#fff7f0" : "transparent",
@@ -349,7 +422,7 @@ export default function Navbar() {
                                         {/* Category icon */}
                                         {logo ? (
                                             <div style={{
-                                                width: "3rem", height: "3rem", flexShrink: 0,
+                                                width: "3.2rem", height: "3.2rem", flexShrink: 0,
                                                 display: "flex", alignItems: "center", justifyContent: "center",
                                                 borderRadius: "0.4rem",
                                                 backgroundColor: isLocal ? accent : "transparent",
@@ -359,7 +432,7 @@ export default function Navbar() {
                                             </div>
                                         ) : (
                                             <div style={{
-                                                width: "3rem", height: "3rem", flexShrink: 0,
+                                                width: "3.2rem", height: "3.2rem", flexShrink: 0,
                                                 borderRadius: "0.4rem",
                                                 backgroundColor: accent,
                                                 display: "flex", alignItems: "center", justifyContent: "center",
@@ -384,14 +457,14 @@ export default function Navbar() {
                         <div style={{
                             marginTop: "2rem", paddingTop: "1.4rem",
                             borderTop: "1px solid #ebebeb",
-                            display: "flex", alignItems: "center", gap: "2.4rem",
+                            display: "flex", alignItems: "center", flexWrap: "wrap", gap: "1.6rem",
                         }}>
-                            <a href="/betting" style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontFamily: f, fontSize: "1.35rem", fontWeight: 700, color: "#ff6b00", textDecoration: "none" }}>
+                            <a href="/betting" onClick={closeDrawer} style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontFamily: f, fontSize: "1.35rem", fontWeight: 700, color: "#ff6b00", textDecoration: "none" }}>
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="#ff6b00"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
                                 Betting Tips
                             </a>
-                            <a href="/about" style={{ fontFamily: f, fontSize: "1.3rem", fontWeight: 600, color: "#68676d", textDecoration: "none" }}>About</a>
-                            <a href="/contact" style={{ fontFamily: f, fontSize: "1.3rem", fontWeight: 600, color: "#68676d", textDecoration: "none" }}>Contact</a>
+                            <a href="/about" onClick={closeDrawer} style={{ fontFamily: f, fontSize: "1.3rem", fontWeight: 600, color: "#68676d", textDecoration: "none" }}>About</a>
+                            <a href="/contact" onClick={closeDrawer} style={{ fontFamily: f, fontSize: "1.3rem", fontWeight: 600, color: "#68676d", textDecoration: "none" }}>Contact</a>
                         </div>
                     </div>
                 </div>
@@ -402,6 +475,49 @@ export default function Navbar() {
                     0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0.6); }
                     50%       { box-shadow: 0 0 0 5px rgba(34,197,94,0); }
                 }
+
+                /* ── Mobile nav ── */
+                @media (max-width: 768px) {
+                    .navbar-inner {
+                        height: 5.6rem !important;
+                        padding: 0 1.2rem !important;
+                    }
+                    .navbar-logo img {
+                        height: 2.8rem !important;
+                    }
+                    .navbar-divider,
+                    .navbar-links,
+                    .navbar-right-desktop {
+                        display: none !important;
+                    }
+                    .navbar-right-mobile {
+                        display: flex !important;
+                    }
+                    /* Drawer becomes full-screen sheet on mobile */
+                    .navbar-drawer {
+                        top: 5.6rem !important;
+                        bottom: 0 !important;
+                        max-height: calc(100dvh - 5.6rem) !important;
+                        overflow-y: auto !important;
+                        border-bottom: none !important;
+                        border-top: 3px solid #ff6b00 !important;
+                    }
+                    /* Single column category list on mobile */
+                    .navbar-drawer-grid {
+                        grid-template-columns: 1fr !important;
+                        gap: 0.2rem !important;
+                    }
+                    /* Bigger touch targets in drawer */
+                    .navbar-drawer-grid a {
+                        padding: 1.4rem 1.2rem !important;
+                        font-size: 1.5rem !important;
+                        min-height: 5.2rem;
+                    }
+                }
+
+                /* ── Scrollbar hide ── */
+                .scrollbar-hide::-webkit-scrollbar { display: none; }
+                .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
             `}</style>
         </>
     );

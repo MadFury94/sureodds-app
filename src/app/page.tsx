@@ -15,6 +15,9 @@ import {
 import { getMatchesByDateRange } from "@/lib/footballdata";
 import { SITE_URL, LEAGUE_LOGOS } from "@/lib/config";
 
+// Always render fresh — never serve a stale static build of the homepage
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Sureodds | Football News, Betting Tips & Match Analysis",
   description: "Your home for football news, transfer updates, match previews, betting tips and live scores. EPL, La Liga, UCL, AFCON and more.",

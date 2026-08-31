@@ -17,6 +17,9 @@ import CategorySidebar, { CategoryScoresTicker, FixturesRow } from "@/components
 import TopScorers from "@/components/TopScorers";
 import AdUnit from "@/components/AdUnit";
 
+// Always render fresh so new posts appear immediately
+export const dynamic = "force-dynamic";
+
 const categoryDescriptions: Record<string, string> = {
     news: "Latest football news, match reports, and analysis from around the world.",
     transfer: "Transfer news, rumours, confirmed signings and player movements across top leagues.",
