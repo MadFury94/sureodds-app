@@ -261,7 +261,7 @@ export const ArticleCard: React.FC<Props> = ({ title, image, category, excerpt, 
                         letterSpacing: "0.06em",
                         margin: 0,
                     }}>
-                        Read the full story
+                        Read the full story.
                     </p>
                     <p style={{
                         fontFamily: FONT_BODY,
