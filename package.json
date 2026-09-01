@@ -13,7 +13,7 @@
     "bcryptjs": "^3.0.3",
     "isomorphic-dompurify": "^3.10.0",
     "jose": "^6.2.2",
-    "next": "15.3.3",
+    "next": "15.3.9",
     "nodemailer": "^8.0.5",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -29,7 +29,7 @@
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
-    "eslint-config-next": "15.3.3",
+    "eslint-config-next": "15.3.9",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
