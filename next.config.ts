@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  reactCompiler: true,
-  // Prevent dev server from reloading on changes to these directories
   experimental: {
+    reactCompiler: true,
     staleTimes: {
       dynamic: 0,
       static: 180,
@@ -220,11 +219,11 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],
       },
-      // Default: don't cache API routes. Per-route handlers that need CDN caching
-      // (e.g. /api/scores-ticker, /api/live-matches) set their own Cache-Control header.
-      // Exclude those two routes so their s-maxage headers reach Vercel's edge intact.
+      // Default: don't cache API routes.
+      // /api/scores-ticker and /api/live-matches set their own s-maxage header
+      // inside the route handler, which Vercel's edge honours over this.
       {
-        source: "/api/(?!scores-ticker|live-matches)(.*)",
+        source: "/api/(.*)",
         headers: [
           { key: "Cache-Control", value: "no-store, no-cache, must-revalidate" },
         ],
