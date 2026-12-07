@@ -9,8 +9,9 @@ export async function GET() {
         const matches = await getLiveMatches();
         return NextResponse.json({ matches }, {
             headers: {
-                // No CDN caching — scores must be live
-                "Cache-Control": "no-store, no-cache, must-revalidate",
+                // Edge-cache for 60s, stale-while-revalidate for another 30s.
+                // Keeps scores fresh enough while dramatically cutting function invocations.
+                "Cache-Control": "public, s-maxage=60, stale-while-revalidate=30",
             },
         });
     } catch (error) {

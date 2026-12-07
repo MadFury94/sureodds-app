@@ -45,7 +45,11 @@ export async function GET() {
         );
 
         return NextResponse.json({ matches }, {
-            headers: { "Cache-Control": "no-store, no-cache, must-revalidate" },
+            headers: {
+                // Edge-cache for 60s, stale-while-revalidate for another 30s.
+                // Scores update at most every minute anyway; no need to hit a function per user.
+                "Cache-Control": "public, s-maxage=60, stale-while-revalidate=30",
+            },
         });
     } catch (error) {
         console.error("Error fetching scores ticker:", error);

@@ -220,9 +220,11 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],
       },
-      // Never cache API routes
+      // Default: don't cache API routes. Per-route handlers that need CDN caching
+      // (e.g. /api/scores-ticker, /api/live-matches) set their own Cache-Control header.
+      // Exclude those two routes so their s-maxage headers reach Vercel's edge intact.
       {
-        source: "/api/(.*)",
+        source: "/api/(?!scores-ticker|live-matches)(.*)",
         headers: [
           { key: "Cache-Control", value: "no-store, no-cache, must-revalidate" },
         ],
